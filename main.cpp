@@ -280,9 +280,50 @@ namespace {
   // Your code goes here:
   // ^ Your code goes here
 
-  // static_assert(std::is_same_v<Sort<Vector<4,1,2,5,6,3>>::type, Vector<1,2,3,4,5,6>>);
-  // static_assert(std::is_same_v<Sort<Vector<3,3,1,1,2,2>>::type, Vector<1,1,2,2,3,3>>);
-  // static_assert(std::is_same_v<Sort<Vector<2,2,1,1,3,3>>::type, Vector<1,1,2,2,3,3>>);
+  // general idea:
+  // one pass of a bubble sort guarantees that the the last element is in it's correct position
+  // worst case scenario we do N of these passes, where N = length
+
+  template <typename V> struct OnePass {};
+
+  template <int... Ns>
+  struct OnePass<Vector<Ns...>> {
+    using type = Vector<Ns...>;
+  };
+
+  template <int N1, int N2, int... Ns>
+  struct OnePass<Vector<N1, N2, Ns...>> {
+    static constexpr int smaller = N1 <= N2 ? N1 : N2;
+    static constexpr int greater = N1 >= N2 ? N1 : N2;
+    using type = PrependT<smaller, typename OnePass<Vector<greater, Ns...>>::type>;
+  };
+
+  template <int N, typename T>
+  struct DoPass {};
+
+  template <int... Ns>
+  struct DoPass<0, Vector<Ns...>> {
+    using type = Vector<Ns...>;
+  };
+
+  template <int N, int... Ns>
+  struct DoPass<N, Vector<Ns...>> {
+    using type = DoPass<N - 1, typename OnePass<Vector<Ns...>>::type>::type;
+  };
+
+  template <typename T>
+  struct Sort {};
+
+  template <int... Ns>
+  struct Sort<Vector<Ns...>> {
+    using type = DoPass<length<Vector<Ns...>>, Vector<Ns...>>::type;
+  };
+
+
+  static_assert(std::is_same_v<OnePass<Vector<4,1,2,5,6,3>>::type, Vector<1,2,4,5,3,6>>);
+  static_assert(std::is_same_v<Sort<Vector<4,1,2,5,6,3>>::type, Vector<1,2,3,4,5,6>>);
+  static_assert(std::is_same_v<Sort<Vector<3,3,1,1,2,2>>::type, Vector<1,1,2,2,3,3>>);
+  static_assert(std::is_same_v<Sort<Vector<2,2,1,1,3,3>>::type, Vector<1,1,2,2,3,3>>);
 
 
   /**
