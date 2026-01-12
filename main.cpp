@@ -333,7 +333,20 @@ namespace {
   // Your code goes here:
   // ^ Your code goes here
 
-  // static_assert(std::is_same_v<Uniq<Vector<1,1,2,2,1,1>>::type, Vector<1,2,1>>);
+  template <typename T> struct Uniq { using type = T; };
+
+  template <int Same, int... Ns>
+  struct Uniq<Vector<Same, Same, Ns...>> {
+    using type = Uniq<Vector<Same, Ns...>>::type;
+  };
+
+  template <int N1, int N2, int... Ns>
+  struct Uniq<Vector<N1, N2, Ns...>> {
+    using type = PrependT<N1, typename Uniq<Vector<N2, Ns...>>::type>;
+  };
+
+
+  static_assert(std::is_same_v<Uniq<Vector<1,1,2,2,1,1>>::type, Vector<1,2,1>>);
 
 
   /**
@@ -342,8 +355,13 @@ namespace {
 
   // Your code goes here:
   // ^ Your code goes here
+  
+  template <int... Ns>
+  struct Set {
+    using type = Uniq<typename Sort<Vector<Ns...>>::type>::type;
+  };
 
-  // static_assert(std::is_same_v<Set<2,1,3,1,2,3>::type, Set<1,2,3>::type>);
+  static_assert(std::is_same_v<Set<2,1,3,1,2,3>::type, Set<1,2,3>::type>);
 
 
   /**
@@ -353,7 +371,17 @@ namespace {
   // Your code goes here:
   // ^ Your code goes here
 
-  // static_assert(std::is_same_v<SetFrom<Vector<2,1,3,1,2,3>>::type, Set<1,2,3>::type>);
+  template <typename T>
+  struct SetFrom {};
+
+  template <int... Ns>
+  struct SetFrom<Vector<Ns...>> {
+    using type = Set<Ns...>::type;
+  };
+
+
+  static_assert(std::is_same_v<SetFrom<Vector<2,1,3,1,2,3>>::type, Set<1,2,3>::type>);
+
 
 
   /**
@@ -364,9 +392,27 @@ namespace {
   // Your code goes here:
   // ^ Your code goes here
 
-  // static_assert(Get<0, Vector<0,1,2>>::value == 0);
-  // static_assert(Get<1, Vector<0,1,2>>::value == 1);
-  // static_assert(Get<2, Vector<0,1,2>>::value == 2);
+  template <int Idx, typename T> struct Get{};
+
+  template <int N, int... Ns>
+  struct Get<0, Vector<N, Ns...>> {
+    static constexpr int value = N;
+  };
+
+  template <int Idx, int N, int... Ns>
+  struct Get<Idx, Vector<N, Ns...>> {
+    static constexpr int value = Get<Idx-1, Vector<Ns...>>::value;
+  };
+
+  template <int Idx>
+  struct Get<Idx, Vector<>> {
+    static_assert(false, "idx out of bounds");
+  };
+
+  
+  static_assert(Get<0, Vector<0,1,2>>::value == 0);
+  static_assert(Get<1, Vector<0,1,2>>::value == 1);
+  static_assert(Get<2, Vector<0,1,2>>::value == 2);
   // static_assert(Get<9, Vector<0,1,2>>::value == 2); // How good is your error message?
 
 
